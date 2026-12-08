@@ -84,8 +84,9 @@ header.top {
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
-header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
-.brand { font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
+.brand { font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gh { flex-shrink: 0; }
 nav.menu { display: none; gap: 22px; font-size: 14px; }
 nav.menu a { color: var(--ink-2); text-decoration: none; }
 nav.menu a:hover { color: var(--ink); }
@@ -161,8 +162,8 @@ pre {
   margin: 0; background: var(--code); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
   font: 13.5px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--ink);
 }
-.code-grid { display: grid; gap: 16px; margin-top: 16px; }
-@media (min-width: 860px) { .code-grid { grid-template-columns: 1fr 1fr; } }
+.code-grid { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .code-grid p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
 
 /* graphiques */
@@ -191,16 +192,17 @@ pre {
 .tip {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
   background: var(--ink); color: var(--surface); font-weight: 500; font-size: 12.5px; line-height: 1.4;
-  padding: 6px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s;
+  padding: 6px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; display: none;
   z-index: 2;
 }
-.seg > span:hover .tip, .seg > span:focus .tip, .bar:hover .tip, .bar:focus .tip { opacity: 1; }
+.seg > span:hover .tip, .seg > span:focus .tip, .bar:hover .tip, .bar:focus .tip { display: block; }
 details.table-view { margin-top: 10px; font-size: 14px; }
 details.table-view summary { cursor: pointer; color: var(--accent); font-weight: 500; }
 details.table-view .table-wrap { margin-top: 12px; }
 
 .bars { display: grid; gap: 8px; }
 .bar-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; font-size: 14px; }
+@media (max-width: 340px) { .bar-row { grid-template-columns: 100px minmax(0, 1fr); } }
 @media (min-width: 720px) { .bar-row { grid-template-columns: 190px 1fr; } }
 .bar-track { display: flex; align-items: center; gap: 8px; height: 24px; }
 .bar {
@@ -595,6 +597,23 @@ footer p { margin: 0; }
     ["Toutes les piscines aujourd'hui", 235.7], ['Avec la future piscine', 442.7],
     ['Piscine de Muret seule', 140.9], ['Future piscine seule', 246.6]
   ], 442.7, function (n) { return fr(n, 1); }, ' km²');
+
+  // garder les infobulles dans l'écran (petits téléphones)
+  function caler(e) {
+    var tip = e.currentTarget.querySelector('.tip');
+    if (!tip) return;
+    tip.style.marginLeft = '0px';
+    var r = tip.getBoundingClientRect();
+    var max = document.documentElement.clientWidth - 8;
+    var dx = 0;
+    if (r.right > max) dx = max - r.right;
+    if (r.left + dx < 8) dx = 8 - r.left;
+    tip.style.marginLeft = dx + 'px';
+  }
+  document.querySelectorAll('.seg > span, .bar').forEach(function (el) {
+    el.addEventListener('mouseenter', caler);
+    el.addEventListener('focus', caler);
+  });
 
   // 3. agrandir les cartes
   var dlg = document.getElementById('lightbox');
