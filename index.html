@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écoles et piscines – Muret</title>
+<meta name="description" content="Analyse de réseau sous QGIS : temps de trajet en car scolaire entre les 111 écoles élémentaires de l'arrondissement de Muret et les piscines couvertes, et apport d'une piscine en construction à Auterive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --plane: #f4f6f7;
+  --surface: #ffffff;
+  --ink: #15202a;
+  --ink-2: #56626e;
+  --line: #e1e6ea;
+  --accent: #1d6fb0;
+  --accent-soft: #e6f0f8;
+  --code: #eef2f5;
+  /* classes de temps : les couleurs des cartes, assombries pour rester lisibles et distinctes pour les daltoniens */
+  --c15: #2a8236;
+  --c30: #d4ab1a;
+  --c30p: #d7191c;
+  --cna: #8c8c8c;
+  --on-c15: #ffffff;
+  --on-c30: #0b0b0b;
+  --on-c30p: #ffffff;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 32, .06), 0 4px 16px rgba(16, 24, 32, .05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane: #0e1317;
+    --surface: #161c22;
+    --ink: #e8edf1;
+    --ink-2: #9ba7b2;
+    --line: #27313b;
+    --accent: #5aa7e6;
+    --accent-soft: #15283a;
+    --code: #1d252d;
+    --shadow: none;
+    --c15: #338a3c;
+    --c30: #c4960f;
+    --c30p: #e0393c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane: #0e1317;
+  --surface: #161c22;
+  --ink: #e8edf1;
+  --ink-2: #9ba7b2;
+  --line: #27313b;
+  --accent: #5aa7e6;
+  --accent-soft: #15283a;
+  --code: #1d252d;
+  --shadow: none;
+  --c15: #338a3c;
+  --c30: #c4960f;
+  --c30p: #e0393c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+/* en-tête */
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--plane) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
+.brand { font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; }
+nav.menu { display: none; gap: 22px; font-size: 14px; }
+nav.menu a { color: var(--ink-2); text-decoration: none; }
+nav.menu a:hover { color: var(--ink); }
+@media (min-width: 860px) { nav.menu { display: flex; } }
+.gh {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
+  color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+  background: var(--surface);
+}
+.gh:hover { border-color: var(--ink-2); }
+.gh svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* intro */
+.hero { padding: 56px 0 32px; }
+.hero-grid { display: grid; gap: 32px; align-items: center; }
+@media (min-width: 900px) { .hero-grid { grid-template-columns: 1.05fr .95fr; gap: 48px; } }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; letter-spacing: -.02em; margin: 0 0 18px; font-weight: 700; }
+.lead { font-size: 18px; color: var(--ink-2); margin: 0 0 24px; max-width: 46ch; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; }
+.tags li { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px;
+  font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid transparent; cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.ghost { border-color: var(--line); color: var(--ink); background: var(--surface); }
+.hero-map {
+  margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--surface);
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.hero-map figcaption { font-size: 13px; color: var(--ink-2); padding: 10px 14px; border-top: 1px solid var(--line); }
+
+/* chiffres clés */
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0 0; }
+@media (min-width: 900px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.stat .label { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; }
+.stat .value { font-size: 30px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
+.stat .note { font-size: 13px; color: var(--ink-2); margin: 6px 0 0; }
+
+/* sections */
+section { padding: 56px 0 8px; }
+h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 8px; }
+.sub { color: var(--ink-2); margin: 0 0 28px; max-width: 70ch; }
+h3 { font-size: 17px; margin: 0 0 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.two { display: grid; gap: 16px; }
+@media (min-width: 860px) { .two { grid-template-columns: 1fr 1fr; } }
+.questions { margin: 0; padding-left: 20px; }
+.questions li { margin: 0 0 8px; }
+
+/* données */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--ink-2); font-weight: 600; background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* méthode */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+@media (min-width: 720px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .steps { grid-template-columns: 1fr 1fr 1fr; } }
+.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px; }
+.steps li::before {
+  content: counter(s); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; margin-bottom: 10px;
+}
+.steps p { margin: 0; color: var(--ink-2); font-size: 15px; }
+pre {
+  margin: 0; background: var(--code); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+  font: 13.5px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--ink);
+}
+.code-grid { display: grid; gap: 16px; margin-top: 16px; }
+@media (min-width: 860px) { .code-grid { grid-template-columns: 1fr 1fr; } }
+.code-grid p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+
+/* graphiques */
+.chart-card { margin-bottom: 16px; }
+.chart-title { margin: 0 0 4px; font-size: 17px; }
+.chart-sub { margin: 0 0 20px; font-size: 14px; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 14px; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.seg-row { display: grid; gap: 6px 16px; margin: 0 0 14px; }
+@media (min-width: 720px) { .seg-row { grid-template-columns: 230px 1fr; align-items: center; } }
+.seg-name { font-size: 14px; color: var(--ink); }
+.seg-name small { display: block; color: var(--ink-2); font-size: 12.5px; }
+.seg { display: flex; gap: 2px; height: 28px; background: var(--surface); min-width: 0; }
+.seg > span {
+  position: relative; border-radius: 4px; min-width: 3px; display: flex; align-items: center;
+  padding: 0 8px; font-size: 13px; font-weight: 600; outline-offset: 2px; cursor: default;
+}
+.seg > span:focus-visible { outline: 2px solid var(--accent); }
+.s15 { background: var(--c15); color: var(--on-c15); }
+.s30 { background: var(--c30); color: var(--on-c30); }
+.s30p { background: var(--c30p); color: var(--on-c30p); }
+.sna { background: var(--cna); padding: 0 !important; }
+.tip.tip-l { left: 0; transform: none; }
+.tip.tip-r { left: auto; right: 0; transform: none; }
+.tip {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  background: var(--ink); color: var(--surface); font-weight: 500; font-size: 12.5px; line-height: 1.4;
+  padding: 6px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s;
+  z-index: 2;
+}
+.seg > span:hover .tip, .seg > span:focus .tip, .bar:hover .tip, .bar:focus .tip { opacity: 1; }
+details.table-view { margin-top: 10px; font-size: 14px; }
+details.table-view summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+details.table-view .table-wrap { margin-top: 12px; }
+
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; font-size: 14px; }
+@media (min-width: 720px) { .bar-row { grid-template-columns: 190px 1fr; } }
+.bar-track { display: flex; align-items: center; gap: 8px; height: 24px; }
+.bar {
+  position: relative; height: 18px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 4px; outline-offset: 2px;
+}
+.bar:focus-visible { outline: 2px solid var(--accent); }
+.bar-val { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bar-axis { border-left: 1px solid var(--line); }
+
+.findings { display: grid; gap: 12px; margin-top: 16px; }
+@media (min-width: 860px) { .findings { grid-template-columns: repeat(3, 1fr); } }
+.findings .card p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.findings .big { font-size: 26px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 4px; letter-spacing: -.01em; }
+
+/* cartes */
+.gallery { display: grid; gap: 16px; }
+@media (min-width: 760px) { .gallery { grid-template-columns: 1fr 1fr; } }
+.map-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.map-card button.zoom { all: unset; cursor: zoom-in; display: block; }
+.map-card button.zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.map-card img { aspect-ratio: 205 / 180; object-fit: cover; width: 100%; background: #fff; }
+.map-card .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.map-card p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.map-card .links { display: flex; gap: 16px; margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 500; }
+.map-card .links button { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: min(1400px, 96vw); width: 96vw; }
+dialog.lightbox::backdrop { background: rgba(8, 12, 16, .82); }
+dialog.lightbox img { width: 100%; height: auto; max-height: 90vh; object-fit: contain; border-radius: 6px; background: #fff; }
+dialog.lightbox .close {
+  position: absolute; top: 8px; right: 8px; border: 0; border-radius: 999px; width: 36px; height: 36px;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 20px; cursor: pointer;
+}
+
+/* limites, fichiers */
+ul.plain { margin: 0; padding-left: 20px; color: var(--ink-2); }
+ul.plain li { margin: 0 0 8px; }
+.files { display: grid; gap: 10px; }
+@media (min-width: 760px) { .files { grid-template-columns: 1fr 1fr; } }
+.file {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+}
+.file:hover { border-color: var(--accent); }
+.file small { color: var(--ink-2); display: block; font-size: 13px; }
+.file .ext { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 3px 8px; }
+
+footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 14px; color: var(--ink-2); }
+footer .wrap { display: grid; gap: 10px; }
+footer p { margin: 0; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">Hugo Pellissier · SIG</a>
+    <nav class="menu" aria-label="Sections">
+      <a href="#question">Question</a>
+      <a href="#donnees">Données</a>
+      <a href="#methode">Méthode</a>
+      <a href="#resultats">Résultats</a>
+      <a href="#cartes">Cartes</a>
+      <a href="#fichiers">Fichiers</a>
+    </nav>
+    <a class="gh" href="https://github.com/VladTheInhaler38/portfolio-piscines-muret">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <p class="kicker">Analyse de réseau · Mise en situation SIG</p>
+          <h1>À combien de minutes d'une piscine sont les écoles de l'arrondissement de Muret ?</h1>
+          <p class="lead">Temps de trajet en car scolaire entre les 111 écoles élémentaires de l'arrondissement de Muret (Haute-Garonne) et 79 bassins couverts, pour l'apprentissage de la natation. Zones à plus de 15 minutes et apport d'une piscine en construction à Auterive.</p>
+          <ul class="tags">
+            <li>QGIS 3.44</li><li>QNEAT3</li><li>PyQGIS</li><li>BD TOPO</li><li>Analyse de réseau</li><li>Isochrones</li>
+          </ul>
+          <div class="actions">
+            <a class="btn primary" href="#cartes">Voir les cartes</a>
+            <a class="btn ghost" href="#methode">La méthode</a>
+          </div>
+        </div>
+        <figure class="hero-map">
+          <img src="assets/cartes/carte2-zones-non-couvertes-vignette.jpg" width="900" height="790" alt="Carte de l'arrondissement de Muret : en vert les zones à 15 minutes ou moins d'une piscine couverte, en rouge les zones à plus de 15 minutes, et les écoles colorées selon leur temps de trajet.">
+          <figcaption>86 % de l'arrondissement est à plus de 15 min d'une piscine couverte (en rouge).</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Chiffres clés">
+      <div class="stat"><p class="label">Écoles élémentaires étudiées</p><p class="value">111</p><p class="note">CP au CM2, publiques et privées sous contrat</p></div>
+      <div class="stat"><p class="label">Bassins couverts</p><p class="value">79</p><p class="note">dans 7 départements, pour les écoles en bordure</p></div>
+      <div class="stat"><p class="label">Zone à 15 min ou moins d'une piscine</p><p class="value">14 %</p><p class="note">235,7 km² sur 1 642,1 km²</p></div>
+      <div class="stat"><p class="label">Écoles à 15 min ou moins avec la future piscine</p><p class="value">39 → 54</p><p class="note">28 écoles changent de piscine</p></div>
+    </div>
+
+    <section id="question">
+      <h2>La question</h2>
+      <p class="sub">Dans le cadre du « savoir nager », les écoles primaires emmènent leurs élèves en séance de natation. L'étude mesure, de façon opérationnelle, la relation entre les écoles et les piscines où ces séances sont possibles.</p>
+      <div class="two">
+        <div class="card">
+          <h3>Ce qu'il fallait produire</h3>
+          <ol class="questions">
+            <li>Pour chaque école, la piscine couverte la plus proche en temps de trajet, puis la 2<sup>e</sup> et la 3<sup>e</sup> si elle est fermée.</li>
+            <li>Les zones à 15 et 30 minutes d'une piscine choisie (Muret).</li>
+            <li>Les zones à plus de 15 minutes de toute piscine couverte.</li>
+            <li>Pour la piscine en construction route de Miremont à Auterive : ses zones à 15 et 30 minutes, la liste des écoles concernées, et ce qu'elle change.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Les règles du trajet</h3>
+          <ul class="plain">
+            <li>Déplacement en car scolaire : mêmes routes qu'un véhicule léger, mais <strong>ni autoroute ni péage</strong>, ni chemins, ni pistes cyclables.</li>
+            <li>Vitesse du car fixée à <strong>80 % de la vitesse autorisée</strong>, sens de circulation respecté.</li>
+            <li>Les piscines des départements voisins sont gardées : la plus proche d'une école en bordure peut être hors de Haute-Garonne.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="donnees">
+      <h2>Les données</h2>
+      <p class="sub">Toutes les couches sont en Lambert 93 (EPSG:2154).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Thème</th><th>Source</th><th>Ce qui est gardé</th><th class="num">Objets</th></tr></thead>
+          <tbody>
+            <tr><td>Écoles</td><td>Éducation nationale – annuaire de l'éducation</td><td>Écoles élémentaires (CP–CM2) de l'arrondissement de Muret, publiques et privées sous contrat</td><td class="num">111</td></tr>
+            <tr><td>Piscines</td><td>Data ES – recensement des équipements sportifs</td><td>Bassins sportifs et mixtes, intérieurs ou découvrables, des départements 09, 11, 31, 32, 65, 81 et 82</td><td class="num">79</td></tr>
+            <tr><td>Réseau routier</td><td>IGN – BD TOPO 2026</td><td>Tronçons des 7 départements, sans doublons, en service, ni péage ni accès impossible en véhicule</td><td class="num">224 824</td></tr>
+            <tr><td>Limites</td><td>IGN – ADMIN EXPRESS</td><td>Arrondissement de Muret (1 642,1 km²), communes et départements</td><td class="num">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="methode">
+      <h2>La méthode</h2>
+      <p class="sub">Tout est fait dans QGIS, avec l'extension QNEAT3 pour les calculs sur le réseau.</p>
+      <ol class="steps">
+        <li><h3>Écoles et bassins</h3><p>Filtrage de l'annuaire (CP–CM2, statut, arrondissement) et du recensement (bassins couverts utilisables par des enfants), puis passage en points.</p></li>
+        <li><h3>Graphe routier</h3><p>Fusion des tronçons BD TOPO des 7 départements, suppression des doublons, vitesse du car à 80 % de la vitesse autorisée, sens de circulation (champ SENS).</p></li>
+        <li><h3>Matrice des temps</h3><p>QNEAT3 « OD Matrix from Layers as Table », stratégie la plus rapide : 111 écoles × 79 bassins = 8 769 temps de trajet.</p></li>
+        <li><h3>Piscines les plus proches</h3><p>Pour chaque école, le bassin le plus rapide puis le classement des installations (rangs 1 à 3) au cas où une piscine est fermée.</p></li>
+        <li><h3>Zones de desserte</h3><p>QNEAT3 « Iso-Area as Polygons » à 15 et 30 min, puis différence avec l'arrondissement pour obtenir les zones non couvertes.</p></li>
+        <li><h3>Scénario Auterive</h3><p>Ajout de la piscine en construction (43,3596 N ; 1,4501 E), nouvelle matrice et comparaison avant / après pour les écoles et les surfaces.</p></li>
+      </ol>
+      <div class="code-grid">
+        <div class="card">
+          <p>Garder, pour chaque école, le trajet le plus court (Extraire par expression) :</p>
+<pre>"total_cost" = minimum("total_cost",
+                       group_by:="origin_id")</pre>
+        </div>
+        <div class="card">
+          <p>Rang de chaque installation pour une école (1 = la plus proche) :</p>
+<pre>array_find(
+  array_sort(array_agg("min", group_by:="origin_id")),
+  "min") + 1</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultats">
+      <h2>Les résultats</h2>
+      <p class="sub">Nombre d'écoles selon leur temps de trajet en car, dans trois situations.</p>
+
+      <div class="card chart-card">
+        <h3 class="chart-title">Écoles selon le temps de trajet jusqu'à la piscine</h3>
+        <p class="chart-sub">111 écoles élémentaires de l'arrondissement de Muret</p>
+        <ul class="legend">
+          <li><i style="background:var(--c15)"></i>15 min ou moins</li>
+          <li><i style="background:var(--c30)"></i>15 à 30 min</li>
+          <li><i style="background:var(--c30p)"></i>plus de 30 min</li>
+          <li><i style="background:var(--cna)"></i>pas de temps (route isolée)</li>
+        </ul>
+        <div id="seg-chart"></div>
+        <details class="table-view">
+          <summary>Voir les valeurs en tableau</summary>
+          <div class="table-wrap">
+            <table id="seg-table">
+              <thead><tr><th>Situation</th><th class="num">15 min ou moins</th><th class="num">15 à 30 min</th><th class="num">plus de 30 min</th><th class="num">pas de temps</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div class="two">
+        <div class="card chart-card">
+          <h3 class="chart-title">Piscine la plus proche des écoles</h3>
+          <p class="chart-sub">Nombre d'écoles pour lesquelles chaque piscine est la plus rapide (110 écoles avec un temps)</p>
+          <div class="bars" id="bar-chart"></div>
+          <details class="table-view">
+            <summary>Voir les valeurs en tableau</summary>
+            <div class="table-wrap"><table id="bar-table"><thead><tr><th>Piscine</th><th class="num">Écoles</th></tr></thead><tbody></tbody></table></div>
+          </details>
+        </div>
+        <div class="card chart-card">
+          <h3 class="chart-title">Surface de l'arrondissement à 15 min ou moins</h3>
+          <p class="chart-sub">Sur 1 642,1 km²</p>
+          <div class="bars" id="surf-chart"></div>
+          <details class="table-view">
+            <summary>Voir les valeurs en tableau</summary>
+            <div class="table-wrap"><table id="surf-table"><thead><tr><th>Situation</th><th class="num">km² à 15 min ou moins</th></tr></thead><tbody></tbody></table></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="findings">
+        <div class="card"><p><span class="big">22,0 min</span>en moyenne jusqu'à la piscine la plus proche, et jusqu'à 44,5 min. Seules 7 piscines sont les plus proches d'au moins une école, dont 2 en Ariège (Saverdun, Saint-Girons).</p></div>
+        <div class="card"><p><span class="big">1 406,4 km²</span>soit 86 % de l'arrondissement, sont à plus de 15 min d'une piscine couverte : le Volvestre, le secteur de Rieumes et celui d'Auterive.</p></div>
+        <div class="card"><p><span class="big">+207,0 km²</span>à 15 min ou moins avec la piscine d'Auterive. Elle devient la plus proche pour 28 écoles, avec 8,3 min gagnées en moyenne et jusqu'à 19,8 min (école Louis Fillol).</p></div>
+      </div>
+    </section>
+
+    <section id="cartes">
+      <h2>Les cartes</h2>
+      <p class="sub">Quatre cartes A4 réalisées dans QGIS (mises en page et thèmes de carte). Cliquer sur une carte pour l'agrandir.</p>
+      <div class="gallery">
+        <article class="map-card">
+          <button class="zoom" data-full="assets/cartes/carte1-desserte-muret.jpg" aria-label="Agrandir la carte 1"><img src="assets/cartes/carte1-desserte-muret-vignette.jpg" width="900" height="790" loading="lazy" alt="Carte 1 : zones à 15 et 30 minutes de la piscine de Muret et écoles colorées selon leur temps de trajet."></button>
+          <div class="body">
+            <h3>Carte 1 · Desserte de la piscine de Muret</h3>
+            <p>31 écoles à 15 min ou moins, 37 entre 15 et 30 min, 42 à plus de 30 min. 140,9 km² à 15 min ou moins, 694,1 km² à 30 min ou moins.</p>
+            <div class="links"><button type="button" data-full="assets/cartes/carte1-desserte-muret.jpg">Agrandir</button><a href="fichiers/carte1-desserte-muret.pdf">PDF</a></div>
+          </div>
+        </article>
+        <article class="map-card">
+          <button class="zoom" data-full="assets/cartes/carte2-zones-non-couvertes.jpg" aria-label="Agrandir la carte 2"><img src="assets/cartes/carte2-zones-non-couvertes-vignette.jpg" width="900" height="790" loading="lazy" alt="Carte 2 : zones à 15 minutes ou moins d'une piscine couverte en vert et zones non couvertes en rouge."></button>
+          <div class="body">
+            <h3>Carte 2 · Zones à plus de 15 min d'une piscine</h3>
+            <p>Isochrone à 15 min des 79 bassins et écoles selon leur piscine la plus proche : 39 écoles à 15 min ou moins, 34 à plus de 30 min.</p>
+            <div class="links"><button type="button" data-full="assets/cartes/carte2-zones-non-couvertes.jpg">Agrandir</button><a href="fichiers/carte2-zones-non-couvertes.pdf">PDF</a></div>
+          </div>
+        </article>
+        <article class="map-card">
+          <button class="zoom" data-full="assets/cartes/carte3-future-piscine-auterive.jpg" aria-label="Agrandir la carte 3"><img src="assets/cartes/carte3-future-piscine-auterive-vignette.jpg" width="900" height="790" loading="lazy" alt="Carte 3 : zones à 15 et 30 minutes de la future piscine d'Auterive, avec le nom des écoles à 15 minutes ou moins."></button>
+          <div class="body">
+            <h3>Carte 3 · Future piscine d'Auterive</h3>
+            <p>19 écoles à 15 min ou moins, 39 entre 15 et 30 min. 246,6 km² à 15 min ou moins, 623,3 km² à 30 min ou moins.</p>
+            <div class="links"><button type="button" data-full="assets/cartes/carte3-future-piscine-auterive.jpg">Agrandir</button><a href="fichiers/carte3-future-piscine-auterive.pdf">PDF</a></div>
+          </div>
+        </article>
+        <article class="map-card">
+          <button class="zoom" data-full="assets/cartes/carte4-apport-future-piscine.jpg" aria-label="Agrandir la carte 4"><img src="assets/cartes/carte4-apport-future-piscine-vignette.jpg" width="900" height="790" loading="lazy" alt="Carte 4 : surface gagnée à 15 minutes grâce à la future piscine en bleu, et écoles dimensionnées selon le temps gagné."></button>
+          <div class="body">
+            <h3>Carte 4 · Ce que change la future piscine</h3>
+            <p>Surface gagnée à 15 min ou moins (+207,0 km²) et 28 écoles dont la piscine la plus proche devient celle d'Auterive.</p>
+            <div class="links"><button type="button" data-full="assets/cartes/carte4-apport-future-piscine.jpg">Agrandir</button><a href="fichiers/carte4-apport-future-piscine.pdf">PDF</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="limites">
+      <h2>Limites</h2>
+      <div class="card">
+        <ul class="plain">
+          <li>La vitesse du car (80 % de la vitesse autorisée) est une estimation : la circulation, les arrêts et l'horaire ne sont pas pris en compte.</li>
+          <li>QNEAT3 ajoute le trajet entre l'école et la route la plus proche à 40 km/h, ce qui compte quelques secondes de plus.</li>
+          <li>L'école de Marquefave n'a pas de temps : elle est rattachée à un bout de route isolé du reste du réseau.</li>
+          <li>Les horaires d'ouverture des piscines et les créneaux réservés aux écoles ne sont pas connus.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="fichiers">
+      <h2>Fichiers</h2>
+      <p class="sub">Les cartes en PDF (A4 paysage) et les tableaux de résultats.</p>
+      <div class="files">
+        <a class="file" href="fichiers/carte1-desserte-muret.pdf"><span>Carte 1 · Desserte de la piscine de Muret<small>2,3 Mo</small></span><span class="ext">PDF</span></a>
+        <a class="file" href="fichiers/carte2-zones-non-couvertes.pdf"><span>Carte 2 · Zones non couvertes<small>2,3 Mo</small></span><span class="ext">PDF</span></a>
+        <a class="file" href="fichiers/carte3-future-piscine-auterive.pdf"><span>Carte 3 · Future piscine d'Auterive<small>2,1 Mo</small></span><span class="ext">PDF</span></a>
+        <a class="file" href="fichiers/carte4-apport-future-piscine.pdf"><span>Carte 4 · Apport de la future piscine<small>2,4 Mo</small></span><span class="ext">PDF</span></a>
+        <a class="file" href="fichiers/ecoles_3_piscines.xlsx"><span>Les 3 piscines les plus proches de chaque école<small>111 écoles, temps en minutes</small></span><span class="ext">XLSX</span></a>
+        <a class="file" href="fichiers/ecoles_piscine_construction.xlsx"><span>Écoles à 30 min ou moins de la future piscine<small>58 écoles</small></span><span class="ext">XLSX</span></a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Hugo Pellissier</strong> · Étude réalisée en décembre 2026 dans le cadre d'une mise en situation SIG.</p>
+    <p>Outils : QGIS 3.44, QNEAT3, PyQGIS, Excel. Un assistant IA (Claude, d'Anthropic) a servi pour les scripts PyQGIS, une partie des calculs, la rédaction et la création de cette page.</p>
+    <p>Sources : IGN (BD TOPO, ADMIN EXPRESS), Éducation nationale (annuaire de l'éducation), Data ES (recensement des équipements sportifs). · <a href="https://github.com/VladTheInhaler38/portfolio-piscines-muret">Code source sur GitHub</a></p>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Carte agrandie">
+  <button class="close" type="button" aria-label="Fermer">×</button>
+  <img alt="">
+</dialog>
+
+<script>
+(function () {
+  var fr = function (n, d) { return n.toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+
+  // 1. écoles par classe de temps (barres segmentées)
+  var classes = [
+    { key: 's15', name: '15 min ou moins' },
+    { key: 's30', name: '15 à 30 min' },
+    { key: 's30p', name: 'plus de 30 min' },
+    { key: 'sna', name: 'pas de temps' }
+  ];
+  var situations = [
+    { name: 'Vers la piscine de Muret', note: 'une seule piscine', v: [31, 37, 42, 1] },
+    { name: 'Vers la piscine la plus proche', note: "aujourd'hui, 79 bassins", v: [39, 37, 34, 1] },
+    { name: 'Avec la future piscine', note: 'Auterive ajoutée', v: [54, 26, 30, 1] }
+  ];
+  var seg = document.getElementById('seg-chart');
+  var segBody = document.querySelector('#seg-table tbody');
+  situations.forEach(function (s) {
+    var total = s.v.reduce(function (a, b) { return a + b; }, 0);
+    var cum = 0;
+    var row = document.createElement('div');
+    row.className = 'seg-row';
+    var lab = document.createElement('div');
+    lab.className = 'seg-name';
+    lab.innerHTML = s.name + '<small>' + s.note + '</small>';
+    var bar = document.createElement('div');
+    bar.className = 'seg';
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', s.name + ' : ' + classes.map(function (c, i) { return c.name + ' ' + s.v[i] + ' écoles'; }).join(', '));
+    s.v.forEach(function (n, i) {
+      if (!n) return;
+      var part = document.createElement('span');
+      part.className = classes[i].key;
+      part.style.flex = n + ' 1 0';
+      part.tabIndex = 0;
+      var pct = fr(100 * n / total) + ' %';
+      part.setAttribute('aria-label', classes[i].name + ' : ' + n + ' écoles (' + pct + ')');
+      if (n / total > 0.06) part.appendChild(document.createTextNode(n));
+      var tip = document.createElement('span');
+      var mid = (cum + n / 2) / total;
+      cum += n;
+      tip.className = 'tip' + (mid < 0.3 ? ' tip-l' : mid > 0.7 ? ' tip-r' : '');
+      tip.textContent = classes[i].name + ' · ' + n + ' écoles · ' + pct;
+      part.appendChild(tip);
+      bar.appendChild(part);
+    });
+    row.appendChild(lab);
+    row.appendChild(bar);
+    seg.appendChild(row);
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + s.name + '</td>' + s.v.map(function (n) { return '<td class="num">' + n + '</td>'; }).join('');
+    segBody.appendChild(tr);
+  });
+
+  // 2. barres horizontales simples (une seule série)
+  function bars(el, tbody, data, max, fmt, unit) {
+    data.forEach(function (d) {
+      var row = document.createElement('div');
+      row.className = 'bar-row';
+      var name = document.createElement('span');
+      name.textContent = d[0];
+      var track = document.createElement('div');
+      track.className = 'bar-track bar-axis';
+      var b = document.createElement('div');
+      b.className = 'bar';
+      b.tabIndex = 0;
+      b.style.width = (100 * d[1] / max * 0.82) + '%';
+      b.setAttribute('aria-label', d[0] + ' : ' + fmt(d[1]) + unit);
+      var tip = document.createElement('span');
+      tip.className = 'tip';
+      tip.textContent = d[0] + ' · ' + fmt(d[1]) + unit;
+      b.appendChild(tip);
+      var val = document.createElement('span');
+      val.className = 'bar-val';
+      val.textContent = fmt(d[1]);
+      track.appendChild(b);
+      track.appendChild(val);
+      row.appendChild(name);
+      row.appendChild(track);
+      el.appendChild(row);
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + d[0] + '</td>' + d.slice(1).map(function (v) { return '<td class="num">' + fmt(v) + '</td>'; }).join('');
+      tbody.appendChild(tr);
+    });
+  }
+  bars(document.getElementById('bar-chart'), document.querySelector('#bar-table tbody'), [
+    ['Muret', 59], ['Saverdun (09)', 18], ['Saint-Girons (09)', 9], ['Portet-sur-Garonne', 9],
+    ['Tournefeuille', 7], ['Saint-Gaudens', 7], ['Colomiers', 1]
+  ], 59, function (n) { return fr(n); }, ' écoles');
+  bars(document.getElementById('surf-chart'), document.querySelector('#surf-table tbody'), [
+    ["Toutes les piscines aujourd'hui", 235.7], ['Avec la future piscine', 442.7],
+    ['Piscine de Muret seule', 140.9], ['Future piscine seule', 246.6]
+  ], 442.7, function (n) { return fr(n, 1); }, ' km²');
+
+  // 3. agrandir les cartes
+  var dlg = document.getElementById('lightbox');
+  var img = dlg.querySelector('img');
+  document.querySelectorAll('[data-full]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      img.src = b.getAttribute('data-full');
+      var card = b.closest('.map-card');
+      img.alt = card ? card.querySelector('h3').textContent : '';
+      if (dlg.showModal) dlg.showModal(); else window.open(img.src);
+    });
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.classList.contains('close')) dlg.close(); });
+})();
+</script>
+</body>
+</html>
